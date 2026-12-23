@@ -16,13 +16,16 @@ class LocalEventHandlerCache {
     }
 
     @SuppressWarnings("unchecked")
-    static <E extends Event> LoadedClassPathEventHandler<E> getLocalEventHandlers(final E event) {
-        return (LoadedClassPathEventHandler<E>) CACHE.getOrPut(getCacheKey(event),
-                createCache(event)).nullableFirstValue();
+    static synchronized <E extends Event> LoadedClassPathEventHandler<E> getLocalEventHandlers(final E event) {
+        final LoadedClassPathEventHandler<? extends Event> cached = CACHE.get(getCacheKey(event)).nullableFirstValue();
+        if (cached != null) {
+            return (LoadedClassPathEventHandler<E>) cached;
+        }
+        return createCache(event);
     }
 
     private static <E extends Event> void put(final Event event,
-                                              final LoadedClassPathEventHandler<E> loadedClassPathEventHandler) {
+            final LoadedClassPathEventHandler<E> loadedClassPathEventHandler) {
         CACHE.put(getCacheKey(event), loadedClassPathEventHandler);
     }
 
@@ -39,8 +42,9 @@ class LocalEventHandlerCache {
     }
 
     private static <E extends Event> LoadedClassPathEventHandler<E> getLocalEventHandler(final E event,
-                                                                                         final Collection<ClassDescriptor> classDescriptors) {
-        final LoadedClassPathEventHandler<E> loadedClassPathEventHandlers = new LoadedClassPathEventHandler<>(classDescriptors);
+            final Collection<ClassDescriptor> classDescriptors) {
+        final LoadedClassPathEventHandler<E> loadedClassPathEventHandlers = new LoadedClassPathEventHandler<>(
+                classDescriptors);
         put(event, loadedClassPathEventHandlers);
         return loadedClassPathEventHandlers;
     }
